@@ -43,7 +43,7 @@
     flex-direction: column;
     gap: 28px;
   }
-  header { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+  header { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
   .eyebrow {
     font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
     color: var(--oro);
@@ -53,6 +53,11 @@
     margin: 0; text-wrap: balance;
   }
   .bajada { color: var(--suave); margin: 0; text-wrap: balance; }
+  .chip-mesa {
+    font: 400 22px/1 "Young Serif", Georgia, serif; color: var(--oro);
+    border: 1.5px solid var(--oro); border-radius: 999px; padding: 10px 22px;
+    background: rgba(232,195,106,.08);
+  }
 
   form { display: flex; flex-direction: column; gap: 22px; }
   .campo { display: flex; flex-direction: column; gap: 8px; }
@@ -78,26 +83,21 @@
   .elegir strong { font-size: 17px; }
   .elegir span { color: var(--suave); font-size: 14px; }
 
-  .miniaturas {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px;
-    list-style: none; margin: 0; padding: 0;
+  .vista {
+    position: relative; border-radius: var(--radio); overflow: hidden; background: var(--noche-2);
+    border: 1px solid var(--linea);
   }
-  .miniaturas li {
-    position: relative; aspect-ratio: 1; max-width: 100%; border-radius: 10px; overflow: hidden;
-    background: var(--noche-2);
+  .vista img { display: block; width: 100%; max-height: 60vh; object-fit: contain; background: #0B1120; }
+  .vista .sin-vista { padding: 28px 16px; text-align: center; color: var(--suave); }
+  .vista .datos {
+    display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px;
+    font-size: 14px; color: var(--suave);
   }
-  .miniaturas img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .miniaturas button {
-    position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 50%;
-    border: 0; background: rgba(18,26,43,.85); color: var(--texto); font-size: 18px; line-height: 1;
-    cursor: pointer;
-  }
-  .miniaturas .estado {
-    position: absolute; inset: auto 0 0 0; height: 5px; background: rgba(0,0,0,.4);
-  }
-  .miniaturas .estado i { display: block; height: 100%; width: 0; background: var(--oro); transition: width .2s; }
-  .miniaturas li.subida .estado i { background: var(--ok); width: 100%; }
-  .miniaturas li.fallo { outline: 2px solid var(--error); }
+  .vista .datos span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vista .estado { height: 5px; background: rgba(0,0,0,.4); }
+  .vista .estado i { display: block; height: 100%; width: 0; background: var(--oro); transition: width .2s; }
+  .vista.subida .estado i { background: var(--ok); width: 100%; }
+  .vista.fallo { border-color: var(--error); }
 
   .enviar {
     font: 700 18px/1 "Figtree", system-ui, sans-serif; color: var(--oro-osc);
@@ -120,8 +120,9 @@
     border: 1px solid var(--linea);
   }
   .listo svg { width: 56px; height: 56px; color: var(--ok); }
-  .listo h2 { font: 400 28px/1.15 "Young Serif", Georgia, serif; margin: 0; }
-  .listo p { margin: 0; color: var(--suave); }
+  .listo h2 { font: 400 28px/1.15 "Young Serif", Georgia, serif; margin: 0; text-wrap: balance; }
+  .listo p { margin: 0; color: var(--suave); text-wrap: balance; }
+  .listo img { display: block; width: 100%; border-radius: 10px; }
 
   footer { text-align: center; color: #8D96B2; font-size: 13px; }
 
@@ -133,35 +134,41 @@
   <header>
     <span class="eyebrow">Cena de fin de año · 2026</span>
     <h1>Subí la foto de tu mesa</h1>
-    <p class="bajada">Sacá una foto con todos los de tu mesa. Las vamos a pasar en la pantalla grande durante la cena.</p>
+    <span class="chip-mesa" id="chipMesa" hidden></span>
+    <p class="bajada">Sacá una foto con todos los de tu mesa. La vamos a pasar en la pantalla grande durante la cena.</p>
   </header>
 
   <form id="formulario" novalidate>
-    <div class="campo">
-      <label class="titulo" for="mesa">¿En qué mesa están?</label>
-      <input type="text" id="mesa" name="mesa" placeholder="Ej.: Mesa 4" autocomplete="off" maxlength="40" required>
+    <div class="campo" id="campoMesa" hidden>
+      <label class="titulo" for="mesa">¿Qué número de mesa tienen?</label>
+      <input type="text" id="mesa" name="mesa" placeholder="Ej.: 4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="2">
     </div>
 
     <div class="campo">
-      <span class="titulo">Fotos</span>
-      <label class="elegir" for="fotos">
+      <span class="titulo">Foto</span>
+      <label class="elegir" for="foto" id="elegir">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg>
-        <strong>Sacar o elegir fotos</strong>
-        <span>Podés elegir varias a la vez</span>
-        <input type="file" id="fotos" accept="image/*" multiple>
+        <strong id="elegirTexto">Sacar o elegir la foto</strong>
+        <span>Una sola foto por mesa, en calidad original</span>
+        <input type="file" id="foto" accept="image/*,image/heic,image/heif">
       </label>
-      <ul class="miniaturas" id="miniaturas" aria-label="Fotos elegidas"></ul>
+      <div class="vista" id="vista" hidden>
+        <img id="vistaImg" alt="Foto elegida">
+        <div class="sin-vista" id="sinVista" hidden>Este navegador no puede mostrar la vista previa de la foto.</div>
+        <div class="datos"><span id="vistaNombre"></span><span id="vistaPeso"></span></div>
+        <div class="estado"><i id="barra"></i></div>
+      </div>
     </div>
 
-    <button type="submit" class="enviar" id="enviar" disabled>Subir fotos</button>
+    <button type="submit" class="enviar" id="enviar" disabled>Subir foto</button>
     <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
   </form>
 
   <section class="listo" id="listo" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/></svg>
-    <h2>¡Listo, gracias!</h2>
-    <p id="listoTexto">Tu foto ya está en camino a la pantalla grande.</p>
-    <button type="button" class="secundario" id="otra">Subir otra foto</button>
+    <h2 id="listoTitulo">¡Listo, gracias!</h2>
+    <p id="listoTexto"></p>
+    <img id="listoImg" alt="" hidden>
   </section>
 
   <footer>¡Feliz año nuevo! 🎉</footer>
@@ -169,89 +176,142 @@
 
 <script>
 (() => {
-  const LADO_MAX = 1920;      // px del lado más largo
-  const CALIDAD = 0.85;       // JPEG
-  let config = null;
-  let elegidas = [];          // { id, file, url }
+  // Copia para el proyector: entra en 1280×720 sin recortar.
+  const PROY_ANCHO = 1280, PROY_ALTO = 720, PROY_CALIDAD = 0.88;
+  const PESO_MAX = 50 * 1024 * 1024;   // límite de archivo del proyecto de Supabase
+  const TIPOS_OK = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+  const POR_EXTENSION = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' };
+
+  let config = null, numMesa = null, elegida = null, previa = null;
 
   const $ = (id) => document.getElementById(id);
-  const form = $('formulario'), mesa = $('mesa'), inputFotos = $('fotos'),
-        lista = $('miniaturas'), enviar = $('enviar'), aviso = $('aviso');
+  const form = $('formulario'), inputMesa = $('mesa'), inputFoto = $('foto'),
+        enviar = $('enviar'), aviso = $('aviso'), vista = $('vista'), barra = $('barra');
+
+  const mesaUrl = new URLSearchParams(location.search).get('mesa');
+  numMesa = validarMesa(mesaUrl);
+  if (numMesa) {
+    $('chipMesa').textContent = `Mesa ${numMesa}`;
+    $('chipMesa').hidden = false;
+  } else {
+    $('campoMesa').hidden = false;
+  }
 
   fetch('config.json', { cache: 'no-store' })
     .then((r) => r.json())
-    .then((c) => { config = c; actualizarBoton(); })
+    .then((c) => { config = c; actualizarBoton(); if (numMesa) revisarSiYaSubio(numMesa); })
     .catch(() => mostrarAviso('No se pudo cargar la página. Recargala e intentá de nuevo.', true));
 
-  try { mesa.value = localStorage.getItem('cena2026-mesa') || ''; } catch (e) {}
+  function validarMesa(valor) {
+    const n = Number(String(valor ?? '').trim());
+    return Number.isInteger(n) && n >= 1 && n <= 99 ? n : null;
+  }
+  const rutaProyector = (n) => `${config.album}/proyector/mesa-${n}.jpg`;
+  const rutaOriginal = (n) => `${config.album}/originales/mesa-${n}`;
+  const urlPublica = (ruta) => `${config.supabaseUrl}/storage/v1/object/public/${config.bucket}/${ruta}`;
+
+  // Lo que este celular ya subió, para poder reintentar sin chocar con su propia subida.
+  const clave = (n) => `cena2026-subido-mesa-${n}`;
+  function yaSubidoAca(n) { try { return JSON.parse(localStorage.getItem(clave(n)) || '[]'); } catch (e) { return []; } }
+  function marcarSubido(n, ruta) {
+    try { localStorage.setItem(clave(n), JSON.stringify([...new Set([...yaSubidoAca(n), ruta])])); } catch (e) {}
+  }
 
   function mostrarAviso(texto, esError) {
     aviso.textContent = texto;
     aviso.classList.toggle('error', !!esError);
   }
+  function actualizarBoton() { enviar.disabled = !config || !elegida; }
+  const mb = (bytes) => (bytes / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
 
-  function actualizarBoton() {
-    enviar.disabled = !config || elegidas.length === 0;
-    enviar.textContent = elegidas.length > 1 ? `Subir ${elegidas.length} fotos` : 'Subir foto';
+  async function revisarSiYaSubio(n) {
+    try {
+      const r = await fetch(`${urlPublica(rutaProyector(n))}?t=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+      if (r.ok) mostrarYaSubida(n);
+    } catch (e) {}
+  }
+  function mostrarYaSubida(n) {
+    $('listoTitulo').textContent = `La Mesa ${n} ya subió su foto`;
+    $('listoTexto').textContent = 'Si quieren cambiarla, avísenle a quien organiza la cena.';
+    const img = $('listoImg');
+    img.src = `${urlPublica(rutaProyector(n))}?t=${Date.now()}`;
+    img.alt = `Foto de la Mesa ${n}`;
+    img.hidden = false;
+    form.hidden = true; $('listo').hidden = false;
   }
 
-  inputFotos.addEventListener('change', () => {
-    for (const file of inputFotos.files) {
-      const id = Math.random().toString(36).slice(2);
-      const url = URL.createObjectURL(file);
-      elegidas.push({ id, file, url });
-      const li = document.createElement('li');
-      li.dataset.id = id;
-      const img = document.createElement('img');
-      img.src = url; img.alt = '';
-      const quitar = document.createElement('button');
-      quitar.type = 'button'; quitar.textContent = '×'; quitar.setAttribute('aria-label', 'Quitar foto');
-      quitar.addEventListener('click', () => {
-        elegidas = elegidas.filter((e) => e.id !== id);
-        URL.revokeObjectURL(url); li.remove(); actualizarBoton();
-      });
-      const estado = document.createElement('div');
-      estado.className = 'estado'; estado.appendChild(document.createElement('i'));
-      li.append(img, quitar, estado);
-      lista.appendChild(li);
-    }
-    inputFotos.value = '';
+  function tipoDe(file) {
+    if (file.type) return file.type.toLowerCase();
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    return POR_EXTENSION[ext] || '';
+  }
+
+  inputFoto.addEventListener('change', () => {
+    const file = inputFoto.files[0];
+    inputFoto.value = '';
+    if (!file) return;
     mostrarAviso('');
+    const tipo = tipoDe(file);
+    if (!TIPOS_OK.includes(tipo)) {
+      mostrarAviso('Ese formato no se puede subir. Si es una foto RAW o ProRAW, elegí otra o sacala con la cámara normal.', true);
+      return;
+    }
+    if (file.size > PESO_MAX) {
+      mostrarAviso(`La foto pesa ${mb(file.size)} y el máximo es 50 MB. Si es ProRAW, sacala de nuevo con la cámara normal.`, true);
+      return;
+    }
+    if (previa) URL.revokeObjectURL(previa);
+    previa = URL.createObjectURL(file);
+    elegida = { file, tipo };
+    const img = $('vistaImg');
+    img.hidden = false; $('sinVista').hidden = true;
+    img.onerror = () => { img.hidden = true; $('sinVista').hidden = false; };
+    img.src = previa;
+    $('vistaNombre').textContent = file.name;
+    $('vistaPeso').textContent = mb(file.size);
+    vista.hidden = false; vista.classList.remove('fallo', 'subida'); barra.style.width = '0';
+    $('elegirTexto').textContent = 'Cambiar la foto';
     actualizarBoton();
   });
 
-  // Re-codifica a JPEG y achica (también convierte HEIC cuando el navegador lo puede leer).
-  async function aJpeg(file) {
-    const img = await new Promise((ok, mal) => {
-      const i = new Image();
-      i.onload = () => ok(i);
-      i.onerror = () => mal(new Error('formato'));
-      i.src = URL.createObjectURL(file);
-    });
-    const escala = Math.min(1, LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.naturalWidth * escala);
-    canvas.height = Math.round(img.naturalHeight * escala);
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    URL.revokeObjectURL(img.src);
-    return new Promise((ok, mal) => canvas.toBlob((b) => b ? ok(b) : mal(new Error('formato')), 'image/jpeg', CALIDAD));
+  // Achica en un canvas del tamaño final (nunca del tamaño original: iOS limita el área del canvas).
+  async function copiaProyector(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const escala = Math.min(1, PROY_ANCHO / img.naturalWidth, PROY_ALTO / img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * escala);
+      canvas.height = Math.round(img.naturalHeight * escala);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return await new Promise((ok, mal) => canvas.toBlob((b) => b ? ok(b) : mal(new Error('formato')), 'image/jpeg', PROY_CALIDAD));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
-  function slug(texto) {
-    return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'mesa';
-  }
-
-  function subir(blob, ruta, barra) {
+  function subir(blob, ruta, tipo, alAvanzar) {
     return new Promise((ok, mal) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${config.supabaseUrl}/storage/v1/object/${config.bucket}/${ruta}`);
       xhr.setRequestHeader('apikey', config.anonKey);
       xhr.setRequestHeader('Authorization', `Bearer ${config.anonKey}`);
-      xhr.setRequestHeader('Content-Type', 'image/jpeg');
+      xhr.setRequestHeader('Content-Type', tipo);
       xhr.setRequestHeader('x-upsert', 'false');
-      xhr.upload.onprogress = (e) => { if (e.lengthComputable) barra.style.width = `${(e.loaded / e.total) * 100}%`; };
-      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? ok() : mal(new Error(`http ${xhr.status}`));
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) alAvanzar(e.loaded / e.total); };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) return ok();
+        let cuerpo = {};
+        try { cuerpo = JSON.parse(xhr.responseText); } catch (e) {}
+        const err = new Error(cuerpo.message || `http ${xhr.status}`);
+        err.duplicado = String(cuerpo.statusCode) === '409' || cuerpo.error === 'Duplicate';
+        err.muyGrande = String(cuerpo.statusCode) === '413';
+        mal(err);
+      };
       xhr.onerror = () => mal(new Error('red'));
       xhr.send(blob);
     });
@@ -259,49 +319,50 @@
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const nombreMesa = mesa.value.trim();
-    if (!nombreMesa) { mostrarAviso('Escribí el número o nombre de tu mesa.', true); mesa.focus(); return; }
-    try { localStorage.setItem('cena2026-mesa', nombreMesa); } catch (e) {}
+    const n = numMesa || validarMesa(inputMesa.value);
+    if (!n) { mostrarAviso('Escribí el número de tu mesa.', true); inputMesa.focus(); return; }
+    if (!elegida) return;
 
-    enviar.disabled = true; inputFotos.disabled = true;
-    let subidas = 0, fallidas = 0;
-    const pendientes = [...elegidas];
-    for (let n = 0; n < pendientes.length; n++) {
-      const item = pendientes[n];
-      const li = lista.querySelector(`li[data-id="${item.id}"]`);
-      const barra = li.querySelector('.estado i');
-      mostrarAviso(`Subiendo ${n + 1} de ${pendientes.length}…`);
+    enviar.disabled = true; inputFoto.disabled = true; inputMesa.disabled = true;
+    vista.classList.remove('fallo');
+    const propias = yaSubidoAca(n);
+    try {
+      mostrarAviso('Preparando la foto…');
+      let copia;
+      try { copia = await copiaProyector(elegida.file); }
+      catch (e) { e.ilegible = true; throw e; }
+
+      // Primero la copia liviana: es la que llega al proyector.
+      mostrarAviso('Subiendo…');
+      const rp = rutaProyector(n), ro = rutaOriginal(n);
+      const total = copia.size + elegida.file.size;
       try {
-        const blob = await aJpeg(item.file);
-        const ruta = `${config.album}/${Date.now()}-${slug(nombreMesa)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-        await subir(blob, ruta, barra);
-        li.classList.add('subida'); li.querySelector('button').remove();
-        elegidas = elegidas.filter((e) => e.id !== item.id);
-        subidas++;
+        await subir(copia, rp, 'image/jpeg', (f) => { barra.style.width = `${(f * copia.size / total) * 100}%`; });
       } catch (e) {
-        li.classList.add('fallo'); barra.style.width = '0';
-        fallidas++;
+        if (!(e.duplicado && propias.includes(rp))) throw e;
       }
-    }
-    inputFotos.disabled = false;
+      marcarSubido(n, rp);
 
-    if (fallidas === 0) {
-      $('listoTexto').textContent = subidas > 1
-        ? `Subiste ${subidas} fotos. Ya están en camino a la pantalla grande.`
-        : 'Tu foto ya está en camino a la pantalla grande.';
+      mostrarAviso(`Subiendo la foto original (${mb(elegida.file.size)})…`);
+      try {
+        await subir(elegida.file, ro, elegida.tipo, (f) => { barra.style.width = `${((copia.size + f * elegida.file.size) / total) * 100}%`; });
+      } catch (e) {
+        if (!e.duplicado) throw e;   // si el original ya estaba, la copia del proyector igual quedó
+      }
+      marcarSubido(n, ro);
+
+      vista.classList.add('subida');
+      $('listoTitulo').textContent = '¡Listo, gracias!';
+      $('listoTexto').textContent = `La foto de la Mesa ${n} ya está en camino a la pantalla grande.`;
       form.hidden = true; $('listo').hidden = false;
-    } else {
-      mostrarAviso(subidas
-        ? `Se subieron ${subidas}, pero ${fallidas} no. Revisá tu conexión y tocá “Subir” otra vez.`
-        : 'No se pudieron subir. Revisá tu conexión e intentá de nuevo. Si es una foto HEIC, elegila desde la galería como JPG.', true);
+    } catch (e) {
+      vista.classList.add('fallo'); barra.style.width = '0';
+      if (e.duplicado) { mostrarYaSubida(n); return; }
+      if (e.ilegible) mostrarAviso('No pudimos leer esta foto. Probá con otra o sacala de nuevo.', true);
+      else if (e.muyGrande) mostrarAviso('La foto es demasiado pesada. El máximo es 50 MB.', true);
+      else mostrarAviso('No se pudo subir. Revisá la conexión y tocá «Subir foto» otra vez.', true);
+      enviar.disabled = false; inputFoto.disabled = false; inputMesa.disabled = false;
     }
-    actualizarBoton();
-  });
-
-  $('otra').addEventListener('click', () => {
-    lista.querySelectorAll('li.subida').forEach((li) => li.remove());
-    $('listo').hidden = true; form.hidden = false; mostrarAviso('');
-    actualizarBoton();
   });
 })();
 </script>

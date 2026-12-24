@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla Cena 2026</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;700&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --noche: #121A2B;
+    --texto: #F3EEE2;
+    --suave: #A9B1C7;
+    --oro: #E8C36A;
+    --fundido: 1.2s;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: #000; color: var(--texto);
+    font: 400 16px/1.4 "Figtree", system-ui, "Segoe UI", sans-serif;
+  }
+  body.sin-cursor { cursor: none; }
+
+  /* Escenario 16:9 que llena el proyector de 1280×720 (y se adapta a cualquier pantalla). */
+  .escenario {
+    position: fixed; inset: 0; margin: auto;
+    width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
+    overflow: hidden; background: var(--noche);
+    container-type: size;
+  }
+
+  .diapo { position: absolute; inset: 0; opacity: 0; transition: opacity var(--fundido) ease; }
+  .diapo.activa { opacity: 1; }
+  .diapo .fondo {
+    position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover;
+    filter: blur(5cqh) brightness(.45) saturate(1.1);
+  }
+  .diapo .foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+  .rotulo {
+    position: absolute; inset: auto 0 0 0; padding: 10cqh 4cqw 4.5cqh;
+    background: linear-gradient(to top, rgba(8,12,22,.85), rgba(8,12,22,0));
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 3cqw;
+    opacity: 0; transition: opacity var(--fundido) ease;
+  }
+  .rotulo.visible { opacity: 1; }
+  .rotulo .izq { display: flex; flex-direction: column; gap: 1cqh; }
+  .rotulo .nueva {
+    align-self: flex-start;
+    font-weight: 700; font-size: 2.3cqh; letter-spacing: .16em; text-transform: uppercase;
+    color: #2A2110; background: var(--oro); padding: .7cqh 1.4cqw; border-radius: 999px;
+  }
+  .rotulo .mesa { font: 400 8.5cqh/1 "Young Serif", Georgia, serif; color: var(--texto); }
+  .rotulo .marca {
+    font-weight: 700; font-size: 2.2cqh; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--oro); text-align: right;
+  }
+  .rotulo .marca small {
+    display: block; margin-top: .8cqh; font-weight: 400; letter-spacing: .04em; text-transform: none;
+    font-size: 2.2cqh; color: var(--suave);
+  }
+
+  .espera {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3cqh; text-align: center; padding: 0 8cqw;
+    background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(232,195,106,.18), transparent 70%), var(--noche);
+  }
+  .espera .eyebrow { font-weight: 700; font-size: 2.6cqh; letter-spacing: .2em; text-transform: uppercase; color: var(--oro); }
+  .espera h1 { font: 400 11cqh/1.05 "Young Serif", Georgia, serif; margin: 0; text-wrap: balance; }
+  .espera p { margin: 0; font-size: 3.6cqh; color: var(--suave); text-wrap: balance; }
+
+  .completa {
+    position: fixed; top: 16px; right: 16px; z-index: 5;
+    font: 700 15px/1 "Figtree", system-ui, sans-serif; color: #2A2110; background: var(--oro);
+    border: 0; border-radius: 999px; padding: 12px 18px; cursor: pointer;
+  }
+  .completa:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+  .problema {
+    position: fixed; left: 16px; bottom: 16px; z-index: 5; margin: 0;
+    font-size: 14px; color: #FF9C8A; background: rgba(0,0,0,.7); padding: 8px 12px; border-radius: 8px;
+  }
+
+  @media (prefers-reduced-motion: reduce) { :root { --fundido: 0s; } }
+</style>
+</head>
+<body>
+<div class="escenario" id="escenario">
+  <div class="diapo" id="diapoA"><img class="fondo" alt=""><img class="foto" alt=""></div>
+  <div class="diapo" id="diapoB"><img class="fondo" alt=""><img class="foto" alt=""></div>
+
+  <div class="rotulo" id="rotulo">
+    <div class="izq">
+      <span class="nueva" id="nueva" hidden>Recién llegada</span>
+      <span class="mesa" id="rotuloMesa"></span>
+    </div>
+    <div class="marca">Cena de fin de año · 2026<small id="cuenta"></small></div>
+  </div>
+
+  <div class="espera" id="espera">
+    <span class="eyebrow">Cena de fin de año · 2026</span>
+    <h1>Las fotos de las mesas van a aparecer acá</h1>
+    <p>Escaneen el QR de su mesa y suban la foto con todos.</p>
+  </div>
+</div>
+
+<button type="button" class="completa" id="completa">Pantalla completa</button>
+<p class="problema" id="problema" role="status" hidden></p>
+
+<script>
+(() => {
+  const parametros = new URLSearchParams(location.search);
+  const SEGUNDOS = Math.max(3, Number(parametros.get('seg')) || 8);   // tiempo por foto
+  const REVISAR_CADA = 10;                                            // segundos entre búsquedas de fotos nuevas
+
+  let config = null;
+  let fotos = [];          // { mesa, url }, ordenadas por mesa
+  const vistas = new Set();
+  let nuevas = [];         // mesas recién llegadas, se muestran antes que el resto
+  let indice = -1, actual = null, cargadas = false;
+  let diapoVisible = null;
+
+  const $ = (id) => document.getElementById(id);
+  const diapos = [$('diapoA'), $('diapoB')];
+
+  async function cargarConfig() {
+    const r = await fetch('config.json', { cache: 'no-store' });
+    config = await r.json();
+  }
+
+  async function buscarFotos() {
+    const r = await fetch(`${config.supabaseUrl}/storage/v1/object/list/${config.bucket}`, {
+      method: 'POST',
+      headers: {
+        apikey: config.anonKey,
+        Authorization: `Bearer ${config.anonKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ prefix: `${config.album}/proyector`, limit: 200, offset: 0, sortBy: { column: 'name', order: 'asc' } }),
+    });
+    if (!r.ok) throw new Error(`http ${r.status}`);
+    const lista = await r.json();
+    const encontradas = lista
+      .map((o) => ({ o, m: /^mesa-(\d+)\.jpg$/.exec(o.name) }))
+      .filter(({ o, m }) => m && o.id)
+      .map(({ o, m }) => ({
+        mesa: Number(m[1]),
+        // el id cambia si la foto se borra y se vuelve a subir, así no queda la vieja en caché
+        url: `${config.supabaseUrl}/storage/v1/object/public/${config.bucket}/${config.album}/proyector/${o.name}?v=${o.id}`,
+      }))
+      .sort((a, b) => a.mesa - b.mesa);
+
+    for (const f of encontradas) {
+      const clave = f.url;
+      if (!vistas.has(clave)) {
+        vistas.add(clave);
+        if (cargadas) nuevas.push(f.mesa);
+      }
+    }
+    fotos = encontradas;
+    cargadas = true;
+    $('cuenta').textContent = fotos.length === 1 ? '1 mesa ya subió su foto' : `${fotos.length} mesas ya subieron su foto`;
+    $('espera').hidden = fotos.length > 0;
+    $('rotulo').classList.toggle('visible', fotos.length > 0);
+  }
+
+  function siguiente() {
+    while (nuevas.length) {
+      const mesa = nuevas.shift();
+      const f = fotos.find((x) => x.mesa === mesa);
+      if (f) { indice = fotos.indexOf(f); return { ...f, esNueva: true }; }
+    }
+    if (!fotos.length) return null;
+    indice = (indice + 1) % fotos.length;
+    return { ...fotos[indice], esNueva: false };
+  }
+
+  async function mostrar(f) {
+    const diapo = diapos.find((d) => d !== diapoVisible);
+    const [fondo, foto] = diapo.querySelectorAll('img');
+    foto.src = f.url; fondo.src = f.url;
+    await foto.decode();                       // no cambia hasta que la foto esté lista
+    foto.alt = `Foto de la Mesa ${f.mesa}`;
+    diapo.classList.add('activa');
+    if (diapoVisible) diapoVisible.classList.remove('activa');
+    diapoVisible = diapo;
+    actual = f;
+    $('rotuloMesa').textContent = `Mesa ${f.mesa}`;
+    $('nueva').hidden = !f.esNueva;
+  }
+
+  async function ciclo() {
+    const f = siguiente();
+    if (f && !(fotos.length === 1 && actual && actual.url === f.url && !f.esNueva)) {
+      try { await mostrar(f); } catch (e) { /* foto que no carga: se saltea */ }
+    }
+    setTimeout(ciclo, SEGUNDOS * 1000);
+  }
+
+  async function vigilar() {
+    try { await buscarFotos(); $('problema').hidden = true; }
+    catch (e) { $('problema').textContent = 'Sin conexión: se siguen mostrando las fotos que ya llegaron.'; $('problema').hidden = false; }
+    setTimeout(vigilar, REVISAR_CADA * 1000);
+  }
+
+  // Pantalla completa y cursor oculto
+  const botonCompleta = $('completa');
+  botonCompleta.addEventListener('click', () => document.documentElement.requestFullscreen?.());
+  document.addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.(); });
+  document.addEventListener('fullscreenchange', () => { botonCompleta.hidden = !!document.fullscreenElement; });
+  let quieto;
+  document.addEventListener('mousemove', () => {
+    document.body.classList.remove('sin-cursor');
+    clearTimeout(quieto);
+    quieto = setTimeout(() => document.body.classList.add('sin-cursor'), 2500);
+  });
+
+  (async () => {
+    try { await cargarConfig(); }
+    catch (e) { $('problema').textContent = 'No se pudo cargar la configuración. Recargá la página.'; $('problema').hidden = false; return; }
+    await vigilar();
+    ciclo();
+  })();
+})();
+</script>
+</body>
+</html>
