@@ -135,7 +135,7 @@
     <span class="eyebrow">Cena de fin de año · 2026</span>
     <h1>Subí la foto de tu mesa</h1>
     <span class="chip-mesa" id="chipMesa" hidden></span>
-    <p class="bajada">Sacá una foto con todos los de tu mesa. La vamos a pasar en la pantalla grande durante la cena.</p>
+    <p class="bajada">Sáquense una foto con todos los de la mesa y súbanla acá. ¡Elijan la mejor!</p>
   </header>
 
   <form id="formulario" novalidate>
@@ -358,7 +358,7 @@
 
       vista.classList.add('subida');
       $('listoTitulo').textContent = '¡Listo, gracias!';
-      $('listoTexto').textContent = `La foto de la Mesa ${n} ya está en camino a la pantalla grande.`;
+      $('listoTexto').textContent = `Ya recibimos la foto de la Mesa ${n}. ¡Que disfruten la cena!`;
       form.hidden = true; $('listo').hidden = false;
     } catch (e) {
       vista.classList.add('fallo'); barra.style.width = '0';
