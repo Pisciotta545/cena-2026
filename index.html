@@ -178,7 +178,7 @@
 (() => {
   // Copia para el proyector: entra en 1280×720 sin recortar.
   const PROY_ANCHO = 1280, PROY_ALTO = 720, PROY_CALIDAD = 0.88;
-  const PESO_MAX = 50 * 1024 * 1024;   // límite de archivo del proyecto de Supabase
+  const PESO_MAX = 25 * 1024 * 1024;   // 25 MB por foto: 40 mesas entran en el 1 GB del plan gratis
   const TIPOS_OK = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
   const POR_EXTENSION = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' };
 
@@ -257,7 +257,7 @@
       return;
     }
     if (file.size > PESO_MAX) {
-      mostrarAviso(`La foto pesa ${mb(file.size)} y el máximo es 50 MB. Si es ProRAW, sacala de nuevo con la cámara normal.`, true);
+      mostrarAviso(`La foto pesa ${mb(file.size)} y el máximo es 25 MB. Sacala de nuevo con la cámara normal (sin RAW ni máxima resolución).`, true);
       return;
     }
     if (previa) URL.revokeObjectURL(previa);
@@ -359,7 +359,7 @@
       vista.classList.add('fallo'); barra.style.width = '0';
       if (e.duplicado) { mostrarYaSubida(n); return; }
       if (e.ilegible) mostrarAviso('No pudimos leer esta foto. Probá con otra o sacala de nuevo.', true);
-      else if (e.muyGrande) mostrarAviso('La foto es demasiado pesada. El máximo es 50 MB.', true);
+      else if (e.muyGrande) mostrarAviso('La foto es demasiado pesada. El máximo es 25 MB.', true);
       else mostrarAviso('No se pudo subir. Revisá la conexión y tocá «Subir foto» otra vez.', true);
       enviar.disabled = false; inputFoto.disabled = false; inputMesa.disabled = false;
     }
