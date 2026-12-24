@@ -213,11 +213,13 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.(); });
   document.addEventListener('fullscreenchange', () => { botonCompleta.hidden = !!document.fullscreenElement; });
   let quieto;
-  document.addEventListener('mousemove', () => {
+  function despertarCursor() {
     document.body.classList.remove('sin-cursor');
     clearTimeout(quieto);
     quieto = setTimeout(() => document.body.classList.add('sin-cursor'), 2500);
-  });
+  }
+  document.addEventListener('mousemove', despertarCursor);
+  despertarCursor();
 
   (async () => {
     try { await cargarConfig(); }
