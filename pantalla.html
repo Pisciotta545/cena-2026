@@ -15,7 +15,7 @@
     --texto: #F3EEE2;
     --suave: #A9B1C7;
     --oro: #E8C36A;
-    --fundido: 1.2s;
+    --fundido: .8s;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -50,11 +50,6 @@
   }
   .rotulo.visible { opacity: 1; }
   .rotulo .izq { display: flex; flex-direction: column; gap: 1cqh; }
-  .rotulo .nueva {
-    align-self: flex-start;
-    font-weight: 700; font-size: 2.3cqh; letter-spacing: .16em; text-transform: uppercase;
-    color: #2A2110; background: var(--oro); padding: .7cqh 1.4cqw; border-radius: 999px;
-  }
   .rotulo .mesa { font: 400 8.5cqh/1 "Young Serif", Georgia, serif; color: var(--texto); }
   .rotulo .marca {
     font-weight: 700; font-size: 2.2cqh; letter-spacing: .18em; text-transform: uppercase;
@@ -74,12 +69,26 @@
   .espera h1 { font: 400 11cqh/1.05 "Young Serif", Georgia, serif; margin: 0; text-wrap: balance; }
   .espera p { margin: 0; font-size: 3.6cqh; color: var(--suave); text-wrap: balance; }
 
-  .completa {
-    position: fixed; top: 16px; right: 16px; z-index: 5;
-    font: 700 15px/1 "Figtree", system-ui, sans-serif; color: #2A2110; background: var(--oro);
-    border: 0; border-radius: 999px; padding: 12px 18px; cursor: pointer;
+  .telon {
+    position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none;
+    transition: opacity 2s ease;
   }
-  .completa:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+  .telon.cerrado { opacity: 1; }
+
+  .panel {
+    position: fixed; top: 16px; right: 16px; z-index: 5;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .empezar {
+    font: 700 17px/1 "Figtree", system-ui, sans-serif; color: #2A2110; background: var(--oro);
+    border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer;
+  }
+  .empezar:disabled { opacity: .5; cursor: default; }
+  .empezar:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+  .panel p {
+    margin: 0; font-size: 13px; color: var(--suave); background: rgba(0,0,0,.6);
+    padding: 6px 10px; border-radius: 8px;
+  }
   .problema {
     position: fixed; left: 16px; bottom: 16px; z-index: 5; margin: 0;
     font-size: 14px; color: #FF9C8A; background: rgba(0,0,0,.7); padding: 8px 12px; border-radius: 8px;
@@ -94,38 +103,40 @@
   <div class="diapo" id="diapoB"><img class="fondo" alt=""><img class="foto" alt=""></div>
 
   <div class="rotulo" id="rotulo">
-    <div class="izq">
-      <span class="nueva" id="nueva" hidden>Recién llegada</span>
-      <span class="mesa" id="rotuloMesa"></span>
-    </div>
-    <div class="marca">Cena de fin de año · 2026<small id="cuenta"></small></div>
+    <div class="izq"><span class="mesa" id="rotuloMesa"></span></div>
+    <div class="marca">Cena de fin de año · 2026</div>
   </div>
 
   <div class="espera" id="espera">
     <span class="eyebrow">Cena de fin de año · 2026</span>
-    <h1>Las fotos de las mesas van a aparecer acá</h1>
-    <p>Escaneen el QR de su mesa y suban la foto con todos.</p>
+    <h1>¡Bienvenidos!</h1>
   </div>
+
+  <div class="telon" id="telon"></div>
 </div>
 
-<button type="button" class="completa" id="completa">Pantalla completa</button>
+<div class="panel" id="panel">
+  <button type="button" class="empezar" id="empezar" disabled>Cargando fotos…</button>
+  <p id="detalle"></p>
+</div>
 <p class="problema" id="problema" role="status" hidden></p>
 
 <script>
 (() => {
   const parametros = new URLSearchParams(location.search);
-  const SEGUNDOS = Math.max(3, Number(parametros.get('seg')) || 8);   // tiempo por foto
+  const SEGUNDOS = Math.max(2, Number(parametros.get('seg')) || 4);   // tiempo por foto
   const REVISAR_CADA = 10;                                            // segundos entre búsquedas de fotos nuevas
 
+  // Pasa cada foto una sola vez, en orden de mesa, y al final funde a negro.
+  // Si una mesa sube su foto mientras corre la presentación, se suma antes del cierre.
   let config = null;
-  let fotos = [];          // { mesa, url }, ordenadas por mesa
-  const vistas = new Set();
-  let nuevas = [];         // mesas recién llegadas, se muestran antes que el resto
-  let indice = -1, actual = null, cargadas = false;
-  let diapoVisible = null;
+  let fotos = [];               // { mesa, url }, ordenadas por mesa
+  const mostradas = new Set();
+  let empezo = false, terminada = false, diapoVisible = null;
 
   const $ = (id) => document.getElementById(id);
   const diapos = [$('diapoA'), $('diapoB')];
+  const boton = $('empezar');
 
   async function cargarConfig() {
     const r = await fetch('config.json', { cache: 'no-store' });
@@ -144,7 +155,7 @@
     });
     if (!r.ok) throw new Error(`http ${r.status}`);
     const lista = await r.json();
-    const encontradas = lista
+    fotos = lista
       .map((o) => ({ o, m: /^mesa-(\d+)\.jpg$/.exec(o.name) }))
       .filter(({ o, m }) => m && o.id)
       .map(({ o, m }) => ({
@@ -154,29 +165,14 @@
       }))
       .sort((a, b) => a.mesa - b.mesa);
 
-    for (const f of encontradas) {
-      const clave = f.url;
-      if (!vistas.has(clave)) {
-        vistas.add(clave);
-        if (cargadas) nuevas.push(f.mesa);
-      }
+    if (!empezo) {
+      const n = fotos.length;
+      boton.disabled = n === 0;
+      boton.textContent = n === 0 ? 'Todavía no hay fotos' : `Empezar · ${n} ${n === 1 ? 'foto' : 'fotos'}`;
+      const segundos = n * SEGUNDOS;
+      $('detalle').textContent = n === 0 ? 'Se actualiza solo cada 10 segundos.'
+        : `Pasa cada foto una vez (${SEGUNDOS} s) y cierra en negro. Dura ${segundos >= 60 ? `${Math.floor(segundos / 60)} min ${segundos % 60} s` : `${segundos} s`}.`;
     }
-    fotos = encontradas;
-    cargadas = true;
-    $('cuenta').textContent = fotos.length === 1 ? '1 mesa ya subió su foto' : `${fotos.length} mesas ya subieron su foto`;
-    $('espera').hidden = fotos.length > 0;
-    $('rotulo').classList.toggle('visible', fotos.length > 0);
-  }
-
-  function siguiente() {
-    while (nuevas.length) {
-      const mesa = nuevas.shift();
-      const f = fotos.find((x) => x.mesa === mesa);
-      if (f) { indice = fotos.indexOf(f); return { ...f, esNueva: true }; }
-    }
-    if (!fotos.length) return null;
-    indice = (indice + 1) % fotos.length;
-    return { ...fotos[indice], esNueva: false };
   }
 
   async function mostrar(f) {
@@ -188,30 +184,48 @@
     diapo.classList.add('activa');
     if (diapoVisible) diapoVisible.classList.remove('activa');
     diapoVisible = diapo;
-    actual = f;
     $('rotuloMesa').textContent = `Mesa ${f.mesa}`;
-    $('nueva').hidden = !f.esNueva;
   }
 
-  async function ciclo() {
-    const f = siguiente();
-    if (f && !(fotos.length === 1 && actual && actual.url === f.url && !f.esNueva)) {
-      try { await mostrar(f); } catch (e) { /* foto que no carga: se saltea */ }
+  const pendiente = () => fotos.find((f) => !mostradas.has(f.url));
+
+  async function paso() {
+    let f = pendiente();
+    if (!f) {
+      try { await buscarFotos(); } catch (e) {}   // última mirada por si llegó alguna justo ahora
+      f = pendiente();
     }
-    setTimeout(ciclo, SEGUNDOS * 1000);
+    if (!f) return cerrar();
+    mostradas.add(f.url);
+    try { await mostrar(f); }
+    catch (e) { return paso(); }               // foto que no carga: se saltea
+    setTimeout(paso, SEGUNDOS * 1000);
+  }
+
+  function cerrar() {
+    terminada = true;
+    $('rotulo').classList.remove('visible');
+    $('telon').classList.add('cerrado');
   }
 
   async function vigilar() {
+    if (terminada) return;
     try { await buscarFotos(); $('problema').hidden = true; }
-    catch (e) { $('problema').textContent = 'Sin conexión: se siguen mostrando las fotos que ya llegaron.'; $('problema').hidden = false; }
+    catch (e) { $('problema').textContent = 'Sin conexión: no se pudieron buscar fotos nuevas.'; $('problema').hidden = false; }
     setTimeout(vigilar, REVISAR_CADA * 1000);
   }
 
-  // Pantalla completa y cursor oculto
-  const botonCompleta = $('completa');
-  botonCompleta.addEventListener('click', () => document.documentElement.requestFullscreen?.());
-  document.addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.(); });
-  document.addEventListener('fullscreenchange', () => { botonCompleta.hidden = !!document.fullscreenElement; });
+  boton.addEventListener('click', () => {
+    if (empezo || !fotos.length) return;
+    empezo = true;
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    $('panel').hidden = true;
+    $('espera').hidden = true;
+    $('rotulo').classList.add('visible');
+    paso();
+  });
+
+  // Cursor oculto si el mouse no se mueve
   let quieto;
   function despertarCursor() {
     document.body.classList.remove('sin-cursor');
@@ -224,8 +238,7 @@
   (async () => {
     try { await cargarConfig(); }
     catch (e) { $('problema').textContent = 'No se pudo cargar la configuración. Recargá la página.'; $('problema').hidden = false; return; }
-    await vigilar();
-    ciclo();
+    vigilar();
   })();
 })();
 </script>
