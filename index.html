@@ -150,7 +150,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg>
         <strong id="elegirTexto">Sacar o elegir la foto</strong>
         <span>Una sola foto por mesa, en calidad original</span>
-        <input type="file" id="foto" accept="image/*,image/heic,image/heif">
+        <input type="file" id="foto" accept="image/*">
       </label>
       <div class="vista" id="vista" hidden>
         <img id="vistaImg" alt="Foto elegida">
@@ -179,7 +179,8 @@
   // Copia para el proyector: entra en 1280×720 sin recortar.
   const PROY_ANCHO = 1280, PROY_ALTO = 720, PROY_CALIDAD = 0.88;
   const PESO_MAX = 25 * 1024 * 1024;   // 25 MB por foto: 40 mesas entran en el 1 GB del plan gratis
-  const TIPOS_OK = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+  // Sin HEIC: así los originales se abren en cualquier PC. Con accept="image/*" el iPhone convierte a JPEG solo.
+  const TIPOS_OK = ['image/jpeg', 'image/png', 'image/webp'];
   const POR_EXTENSION = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' };
 
   let config = null, numMesa = null, elegida = null, previa = null;
@@ -252,6 +253,10 @@
     if (!file) return;
     mostrarAviso('');
     const tipo = tipoDe(file);
+    if (tipo === 'image/heic' || tipo === 'image/heif') {
+      mostrarAviso('Esta foto está en formato HEIC y no se puede subir. En la configuración de la cámara cambiá el formato a JPG y sacala de nuevo.', true);
+      return;
+    }
     if (!TIPOS_OK.includes(tipo)) {
       mostrarAviso('Ese formato no se puede subir. Si es una foto RAW o ProRAW, elegí otra o sacala con la cámara normal.', true);
       return;
