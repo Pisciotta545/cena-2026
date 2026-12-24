@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fotos de la Cena 2026</title>
+<meta name="theme-color" content="#121A2B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;700&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --noche: #121A2B;
+    --noche-2: #1B2540;
+    --linea: #2E3A5C;
+    --texto: #F3EEE2;
+    --suave: #A9B1C7;
+    --oro: #E8C36A;
+    --oro-osc: #2A2110;
+    --ok: #7BD8A5;
+    --error: #FF9C8A;
+    --radio: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--noche);
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -5%, rgba(232,195,106,.16), transparent 70%);
+    background-attachment: fixed;
+    color: var(--texto);
+    font: 400 16px/1.5 "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  main {
+    max-width: 460px;
+    margin: 0 auto;
+    padding-block: 36px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  header { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+  .eyebrow {
+    font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--oro);
+  }
+  h1 {
+    font: 400 clamp(32px, 9vw, 42px)/1.1 "Young Serif", Georgia, serif;
+    margin: 0; text-wrap: balance;
+  }
+  .bajada { color: var(--suave); margin: 0; text-wrap: balance; }
+
+  form { display: flex; flex-direction: column; gap: 22px; }
+  .campo { display: flex; flex-direction: column; gap: 8px; }
+  label.titulo { font-weight: 700; font-size: 15px; }
+  input[type="text"] {
+    font: inherit; font-size: 18px; color: var(--texto);
+    background: var(--noche-2); border: 1.5px solid var(--linea); border-radius: var(--radio);
+    padding: 14px 16px; width: 100%;
+  }
+  input[type="text"]::placeholder { color: #8D96B2; }
+  input[type="text"]:focus-visible, .elegir:focus-within, button:focus-visible {
+    outline: 3px solid var(--oro); outline-offset: 2px;
+  }
+
+  .elegir {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; text-align: center; padding: 28px 16px; cursor: pointer;
+    border: 1.5px dashed var(--oro); border-radius: var(--radio);
+    background: rgba(232,195,106,.06);
+  }
+  .elegir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .elegir svg { width: 40px; height: 40px; color: var(--oro); }
+  .elegir strong { font-size: 17px; }
+  .elegir span { color: var(--suave); font-size: 14px; }
+
+  .miniaturas {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px;
+    list-style: none; margin: 0; padding: 0;
+  }
+  .miniaturas li {
+    position: relative; aspect-ratio: 1; max-width: 100%; border-radius: 10px; overflow: hidden;
+    background: var(--noche-2);
+  }
+  .miniaturas img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .miniaturas button {
+    position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 50%;
+    border: 0; background: rgba(18,26,43,.85); color: var(--texto); font-size: 18px; line-height: 1;
+    cursor: pointer;
+  }
+  .miniaturas .estado {
+    position: absolute; inset: auto 0 0 0; height: 5px; background: rgba(0,0,0,.4);
+  }
+  .miniaturas .estado i { display: block; height: 100%; width: 0; background: var(--oro); transition: width .2s; }
+  .miniaturas li.subida .estado i { background: var(--ok); width: 100%; }
+  .miniaturas li.fallo { outline: 2px solid var(--error); }
+
+  .enviar {
+    font: 700 18px/1 "Figtree", system-ui, sans-serif; color: var(--oro-osc);
+    background: var(--oro); border: 0; border-radius: var(--radio); padding: 18px; cursor: pointer;
+    width: 100%;
+  }
+  .enviar:disabled { opacity: .45; cursor: default; }
+  .secundario {
+    font: 700 16px/1 "Figtree", system-ui, sans-serif; color: var(--oro);
+    background: transparent; border: 1.5px solid var(--oro); border-radius: var(--radio);
+    padding: 16px; cursor: pointer; width: 100%;
+  }
+
+  .aviso { margin: 0; font-size: 15px; text-align: center; min-height: 1.5em; color: var(--suave); }
+  .aviso.error { color: var(--error); }
+
+  .listo {
+    display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+    padding: 28px 18px; border-radius: var(--radio); background: var(--noche-2);
+    border: 1px solid var(--linea);
+  }
+  .listo svg { width: 56px; height: 56px; color: var(--ok); }
+  .listo h2 { font: 400 28px/1.15 "Young Serif", Georgia, serif; margin: 0; }
+  .listo p { margin: 0; color: var(--suave); }
+
+  footer { text-align: center; color: #8D96B2; font-size: 13px; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">Cena de fin de año · 2026</span>
+    <h1>Subí la foto de tu mesa</h1>
+    <p class="bajada">Sacá una foto con todos los de tu mesa. Las vamos a pasar en la pantalla grande durante la cena.</p>
+  </header>
+
+  <form id="formulario" novalidate>
+    <div class="campo">
+      <label class="titulo" for="mesa">¿En qué mesa están?</label>
+      <input type="text" id="mesa" name="mesa" placeholder="Ej.: Mesa 4" autocomplete="off" maxlength="40" required>
+    </div>
+
+    <div class="campo">
+      <span class="titulo">Fotos</span>
+      <label class="elegir" for="fotos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg>
+        <strong>Sacar o elegir fotos</strong>
+        <span>Podés elegir varias a la vez</span>
+        <input type="file" id="fotos" accept="image/*" multiple>
+      </label>
+      <ul class="miniaturas" id="miniaturas" aria-label="Fotos elegidas"></ul>
+    </div>
+
+    <button type="submit" class="enviar" id="enviar" disabled>Subir fotos</button>
+    <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
+  </form>
+
+  <section class="listo" id="listo" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/></svg>
+    <h2>¡Listo, gracias!</h2>
+    <p id="listoTexto">Tu foto ya está en camino a la pantalla grande.</p>
+    <button type="button" class="secundario" id="otra">Subir otra foto</button>
+  </section>
+
+  <footer>¡Feliz año nuevo! 🎉</footer>
+</main>
+
+<script>
+(() => {
+  const LADO_MAX = 1920;      // px del lado más largo
+  const CALIDAD = 0.85;       // JPEG
+  let config = null;
+  let elegidas = [];          // { id, file, url }
+
+  const $ = (id) => document.getElementById(id);
+  const form = $('formulario'), mesa = $('mesa'), inputFotos = $('fotos'),
+        lista = $('miniaturas'), enviar = $('enviar'), aviso = $('aviso');
+
+  fetch('config.json', { cache: 'no-store' })
+    .then((r) => r.json())
+    .then((c) => { config = c; actualizarBoton(); })
+    .catch(() => mostrarAviso('No se pudo cargar la página. Recargala e intentá de nuevo.', true));
+
+  try { mesa.value = localStorage.getItem('cena2026-mesa') || ''; } catch (e) {}
+
+  function mostrarAviso(texto, esError) {
+    aviso.textContent = texto;
+    aviso.classList.toggle('error', !!esError);
+  }
+
+  function actualizarBoton() {
+    enviar.disabled = !config || elegidas.length === 0;
+    enviar.textContent = elegidas.length > 1 ? `Subir ${elegidas.length} fotos` : 'Subir foto';
+  }
+
+  inputFotos.addEventListener('change', () => {
+    for (const file of inputFotos.files) {
+      const id = Math.random().toString(36).slice(2);
+      const url = URL.createObjectURL(file);
+      elegidas.push({ id, file, url });
+      const li = document.createElement('li');
+      li.dataset.id = id;
+      const img = document.createElement('img');
+      img.src = url; img.alt = '';
+      const quitar = document.createElement('button');
+      quitar.type = 'button'; quitar.textContent = '×'; quitar.setAttribute('aria-label', 'Quitar foto');
+      quitar.addEventListener('click', () => {
+        elegidas = elegidas.filter((e) => e.id !== id);
+        URL.revokeObjectURL(url); li.remove(); actualizarBoton();
+      });
+      const estado = document.createElement('div');
+      estado.className = 'estado'; estado.appendChild(document.createElement('i'));
+      li.append(img, quitar, estado);
+      lista.appendChild(li);
+    }
+    inputFotos.value = '';
+    mostrarAviso('');
+    actualizarBoton();
+  });
+
+  // Re-codifica a JPEG y achica (también convierte HEIC cuando el navegador lo puede leer).
+  async function aJpeg(file) {
+    const img = await new Promise((ok, mal) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => mal(new Error('formato'));
+      i.src = URL.createObjectURL(file);
+    });
+    const escala = Math.min(1, LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * escala);
+    canvas.height = Math.round(img.naturalHeight * escala);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(img.src);
+    return new Promise((ok, mal) => canvas.toBlob((b) => b ? ok(b) : mal(new Error('formato')), 'image/jpeg', CALIDAD));
+  }
+
+  function slug(texto) {
+    return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'mesa';
+  }
+
+  function subir(blob, ruta, barra) {
+    return new Promise((ok, mal) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${config.supabaseUrl}/storage/v1/object/${config.bucket}/${ruta}`);
+      xhr.setRequestHeader('apikey', config.anonKey);
+      xhr.setRequestHeader('Authorization', `Bearer ${config.anonKey}`);
+      xhr.setRequestHeader('Content-Type', 'image/jpeg');
+      xhr.setRequestHeader('x-upsert', 'false');
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) barra.style.width = `${(e.loaded / e.total) * 100}%`; };
+      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? ok() : mal(new Error(`http ${xhr.status}`));
+      xhr.onerror = () => mal(new Error('red'));
+      xhr.send(blob);
+    });
+  }
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const nombreMesa = mesa.value.trim();
+    if (!nombreMesa) { mostrarAviso('Escribí el número o nombre de tu mesa.', true); mesa.focus(); return; }
+    try { localStorage.setItem('cena2026-mesa', nombreMesa); } catch (e) {}
+
+    enviar.disabled = true; inputFotos.disabled = true;
+    let subidas = 0, fallidas = 0;
+    const pendientes = [...elegidas];
+    for (let n = 0; n < pendientes.length; n++) {
+      const item = pendientes[n];
+      const li = lista.querySelector(`li[data-id="${item.id}"]`);
+      const barra = li.querySelector('.estado i');
+      mostrarAviso(`Subiendo ${n + 1} de ${pendientes.length}…`);
+      try {
+        const blob = await aJpeg(item.file);
+        const ruta = `${config.album}/${Date.now()}-${slug(nombreMesa)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        await subir(blob, ruta, barra);
+        li.classList.add('subida'); li.querySelector('button').remove();
+        elegidas = elegidas.filter((e) => e.id !== item.id);
+        subidas++;
+      } catch (e) {
+        li.classList.add('fallo'); barra.style.width = '0';
+        fallidas++;
+      }
+    }
+    inputFotos.disabled = false;
+
+    if (fallidas === 0) {
+      $('listoTexto').textContent = subidas > 1
+        ? `Subiste ${subidas} fotos. Ya están en camino a la pantalla grande.`
+        : 'Tu foto ya está en camino a la pantalla grande.';
+      form.hidden = true; $('listo').hidden = false;
+    } else {
+      mostrarAviso(subidas
+        ? `Se subieron ${subidas}, pero ${fallidas} no. Revisá tu conexión y tocá “Subir” otra vez.`
+        : 'No se pudieron subir. Revisá tu conexión e intentá de nuevo. Si es una foto HEIC, elegila desde la galería como JPG.', true);
+    }
+    actualizarBoton();
+  });
+
+  $('otra').addEventListener('click', () => {
+    lista.querySelectorAll('li.subida').forEach((li) => li.remove());
+    $('listo').hidden = true; form.hidden = false; mostrarAviso('');
+    actualizarBoton();
+  });
+})();
+</script>
+</body>
+</html>
