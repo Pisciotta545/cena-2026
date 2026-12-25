@@ -226,7 +226,8 @@
   function empezar() {
     if (empezo || terminada || !fotos.length) return;
     empezo = true;
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    // En automático el navegador ya está a pantalla completa (y pedirla mostraría «mantené Esc para salir»).
+    if (!AUTO) document.documentElement.requestFullscreen?.().catch(() => {});
     $('panel').hidden = true;
     $('espera').hidden = true;
     $('rotulo').classList.add('visible');
