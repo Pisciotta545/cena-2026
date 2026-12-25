@@ -126,6 +126,11 @@
   const parametros = new URLSearchParams(location.search);
   const SEGUNDOS = Math.max(2, Number(parametros.get('seg')) || 4);   // tiempo por foto
   const REVISAR_CADA = 10;                                            // segundos entre búsquedas de fotos nuevas
+  // ?auto=1: modo para reproducción automática (Lumera Present). Empieza solo apenas hay fotos
+  // y, después del fundido a negro, cierra la ventana para que siga lo próximo del programa.
+  // Si no hay ninguna foto se cierra enseguida; si no logra conectarse, a los ESPERA_AUTO segundos.
+  const AUTO = parametros.get('auto') === '1';
+  const ESPERA_AUTO = 30;
 
   // Pasa cada foto una sola vez, en orden de mesa, y al final funde a negro.
   // Si una mesa sube su foto mientras corre la presentación, se suma antes del cierre.
@@ -172,6 +177,7 @@
       const segundos = n * SEGUNDOS;
       $('detalle').textContent = n === 0 ? 'Se actualiza solo cada 10 segundos.'
         : `Pasa cada foto una vez (${SEGUNDOS} s) y cierra en negro. Dura ${segundos >= 60 ? `${Math.floor(segundos / 60)} min ${segundos % 60} s` : `${segundos} s`}.`;
+      if (AUTO) fotos.length ? empezar() : cerrar();
     }
   }
 
@@ -203,9 +209,11 @@
   }
 
   function cerrar() {
+    if (terminada) return;
     terminada = true;
     $('rotulo').classList.remove('visible');
     $('telon').classList.add('cerrado');
+    if (AUTO) setTimeout(() => window.close(), 2500);   // después del fundido de 2 s
   }
 
   async function vigilar() {
@@ -215,15 +223,21 @@
     setTimeout(vigilar, REVISAR_CADA * 1000);
   }
 
-  boton.addEventListener('click', () => {
-    if (empezo || !fotos.length) return;
+  function empezar() {
+    if (empezo || terminada || !fotos.length) return;
     empezo = true;
     document.documentElement.requestFullscreen?.().catch(() => {});
     $('panel').hidden = true;
     $('espera').hidden = true;
     $('rotulo').classList.add('visible');
     paso();
-  });
+  }
+  boton.addEventListener('click', empezar);
+
+  if (AUTO) {
+    $('panel').hidden = true;                     // en automático no hay botón en pantalla
+    setTimeout(() => { if (!empezo) cerrar(); }, ESPERA_AUTO * 1000);
+  }
 
   // Cursor oculto si el mouse no se mueve
   let quieto;
