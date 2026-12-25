@@ -178,7 +178,11 @@
 (() => {
   // Copia para el proyector: entra en 1280×720 sin recortar.
   const PROY_ANCHO = 1280, PROY_ALTO = 720, PROY_CALIDAD = 0.88;
-  const PESO_MAX = 25 * 1024 * 1024;   // 25 MB por foto: 40 mesas entran en el 1 GB del plan gratis
+  // Hasta 21 MB la foto se sube original e intacta. Si pesa más, se achica en el celular (JPEG) hasta quedar
+  // debajo de 21 MB: así 50 mesas entran en el 1 GB del plan gratis (el bucket acepta hasta 25 MB).
+  const PESO_MAX = 21 * 1024 * 1024;
+  // iOS no deja dibujar canvas de más de ~16,7 millones de píxeles: la versión achicada no pasa de 16 MP.
+  const AREA_MAX = 16 * 1000 * 1000;
   // Sin HEIC: así los originales se abren en cualquier PC. Con accept="image/*" el iPhone convierte a JPEG solo.
   const TIPOS_OK = ['image/jpeg', 'image/png', 'image/webp'];
   const POR_EXTENSION = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' };
@@ -261,10 +265,59 @@
       mostrarAviso('Ese formato no se puede subir. Si es una foto RAW o ProRAW, elegí otra o sacala con la cámara normal.', true);
       return;
     }
-    if (file.size > PESO_MAX) {
-      mostrarAviso(`La foto pesa ${mb(file.size)} y el máximo es 25 MB. Sacala de nuevo con la cámara normal (sin RAW ni máxima resolución).`, true);
-      return;
+    if (file.size > PESO_MAX) achicarYElegir(file);
+    else elegir(file, tipo, '');
+  });
+
+  async function achicarYElegir(original) {
+    mostrarAviso('La foto es muy pesada: achicándola para poder subirla…');
+    enviar.disabled = true; inputFoto.disabled = true;
+    try {
+      const chica = await achicar(original);
+      elegir(chica, 'image/jpeg', `Pesaba ${mb(original.size)}; la achicamos a ${mb(chica.size)} para poder subirla.`);
+    } catch (e) {
+      elegida = null; actualizarBoton();
+      mostrarAviso(`La foto pesa ${mb(original.size)} y no la pudimos achicar en este celular. Sacala de nuevo con la cámara normal (sin RAW ni máxima resolución).`, true);
+    } finally {
+      inputFoto.disabled = false;
     }
+  }
+
+  // Vuelve a guardar la foto como JPEG: primero a tamaño completo (hasta 16 MP) bajando la calidad, y si no
+  // alcanza, achicando también la resolución, hasta que pese menos de PESO_MAX.
+  async function achicar(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const w = img.naturalWidth, h = img.naturalHeight;
+      let escala = Math.min(1, Math.sqrt(AREA_MAX / (w * h)));
+      for (let intento = 0; intento < 8; intento++) {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * escala);
+        canvas.height = Math.round(h * escala);
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        for (const calidad of [0.92, 0.85, 0.78]) {
+          const blob = await new Promise((ok, mal) => canvas.toBlob((b) => b ? ok(b) : mal(new Error('formato')), 'image/jpeg', calidad));
+          if (blob.size <= PESO_MAX) {
+            const nombre = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+            return new File([blob], nombre, { type: 'image/jpeg' });
+          }
+        }
+        canvas.width = canvas.height = 0;   // liberar memoria antes del próximo intento (importante en celulares)
+        escala *= 0.8;
+      }
+      throw new Error('no entra');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function elegir(file, tipo, nota) {
+    mostrarAviso(nota);
     if (previa) URL.revokeObjectURL(previa);
     previa = URL.createObjectURL(file);
     elegida = { file, tipo };
@@ -277,7 +330,7 @@
     vista.hidden = false; vista.classList.remove('fallo', 'subida'); barra.style.width = '0';
     $('elegirTexto').textContent = 'Cambiar la foto';
     actualizarBoton();
-  });
+  }
 
   // Achica en un canvas del tamaño final (nunca del tamaño original: iOS limita el área del canvas).
   async function copiaProyector(file) {
@@ -348,7 +401,7 @@
       }
       marcarSubido(n, rp);
 
-      mostrarAviso(`Subiendo la foto original (${mb(elegida.file.size)})…`);
+      mostrarAviso(`Subiendo la foto (${mb(elegida.file.size)})…`);
       try {
         await subir(elegida.file, ro, elegida.tipo, (f) => { barra.style.width = `${((copia.size + f * elegida.file.size) / total) * 100}%`; });
       } catch (e) {
@@ -364,7 +417,7 @@
       vista.classList.add('fallo'); barra.style.width = '0';
       if (e.duplicado) { mostrarYaSubida(n); return; }
       if (e.ilegible) mostrarAviso('No pudimos leer esta foto. Probá con otra o sacala de nuevo.', true);
-      else if (e.muyGrande) mostrarAviso('La foto es demasiado pesada. El máximo es 25 MB.', true);
+      else if (e.muyGrande) mostrarAviso('La foto es demasiado pesada. Elegí otra o sacala de nuevo con la cámara normal.', true);
       else mostrarAviso('No se pudo subir. Revisá la conexión y tocá «Subir foto» otra vez.', true);
       enviar.disabled = false; inputFoto.disabled = false; inputMesa.disabled = false;
     }
