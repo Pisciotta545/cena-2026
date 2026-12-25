@@ -131,13 +131,14 @@
   // Si no hay ninguna foto se cierra enseguida; si no logra conectarse, a los ESPERA_AUTO segundos.
   const AUTO = parametros.get('auto') === '1';
   const ESPERA_AUTO = 30;
+  const BIENVENIDA = 4;          // segundos de «¡Bienvenidos!» antes de la primera foto
 
   // Pasa cada foto una sola vez, en orden de mesa, y al final funde a negro.
   // Si una mesa sube su foto mientras corre la presentación, se suma antes del cierre.
   let config = null;
   let fotos = [];               // { mesa, url }, ordenadas por mesa
   const mostradas = new Set();
-  let empezo = false, terminada = false, diapoVisible = null;
+  let empezo = false, terminada = false, diapoVisible = null, agendado = false;
 
   const $ = (id) => document.getElementById(id);
   const diapos = [$('diapoA'), $('diapoB')];
@@ -177,7 +178,11 @@
       const segundos = n * SEGUNDOS;
       $('detalle').textContent = n === 0 ? 'Se actualiza solo cada 10 segundos.'
         : `Pasa cada foto una vez (${SEGUNDOS} s) y cierra en negro. Dura ${segundos >= 60 ? `${Math.floor(segundos / 60)} min ${segundos % 60} s` : `${segundos} s`}.`;
-      if (AUTO) fotos.length ? empezar() : cerrar();
+      if (AUTO && !agendado) {
+        agendado = true;
+        // «¡Bienvenidos!» unos segundos: tapa el aviso de pantalla completa que muestra Chrome al abrirse.
+        fotos.length ? setTimeout(empezar, BIENVENIDA * 1000) : cerrar();
+      }
     }
   }
 
