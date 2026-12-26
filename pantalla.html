@@ -120,6 +120,7 @@
   <p id="detalle"></p>
 </div>
 <p class="problema" id="problema" role="status" hidden></p>
+<audio id="musica" src="musica.mp3" preload="auto" loop></audio>
 
 <script>
 (() => {
@@ -132,6 +133,9 @@
   const AUTO = parametros.get('auto') === '1';
   const ESPERA_AUTO = 30;
   const BIENVENIDA = 4;          // segundos de «¡Bienvenidos!» antes de la primera foto
+  // Música de fondo: entra con un fundido corto y se apaga junto con el telón. ?musica=0 la desactiva.
+  const MUSICA = parametros.get('musica') !== '0';
+  const musica = document.getElementById('musica');
 
   // Pasa cada foto una sola vez, en orden de mesa, y al final funde a negro.
   // Si una mesa sube su foto mientras corre la presentación, se suma antes del cierre.
@@ -181,7 +185,8 @@
       if (AUTO && !agendado) {
         agendado = true;
         // «¡Bienvenidos!» unos segundos: tapa el aviso de pantalla completa que muestra Chrome al abrirse.
-        fotos.length ? setTimeout(empezar, BIENVENIDA * 1000) : cerrar();
+        if (fotos.length) { arrancarMusica(); setTimeout(empezar, BIENVENIDA * 1000); }
+        else cerrar();
       }
     }
   }
@@ -196,6 +201,28 @@
     if (diapoVisible) diapoVisible.classList.remove('activa');
     diapoVisible = diapo;
     $('rotuloMesa').textContent = `Mesa ${f.mesa}`;
+  }
+
+  // Lleva el volumen de la música hasta `destino` en `ms` milisegundos.
+  let fundidoMusica = null;
+  function fundirMusica(destino, ms, alTerminar) {
+    clearInterval(fundidoMusica);
+    const inicio = musica.volume, t0 = performance.now();
+    fundidoMusica = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      musica.volume = inicio + (destino - inicio) * k;
+      if (k === 1) { clearInterval(fundidoMusica); alTerminar?.(); }
+    }, 50);
+  }
+
+  function arrancarMusica() {
+    if (!MUSICA || !musica.paused || terminada) return;
+    musica.volume = 0;
+    musica.play().then(() => fundirMusica(1, 1500)).catch(() => {
+      // Sin permiso de reproducción automática: arranca con el primer clic o tecla.
+      const reintentar = () => { removeEventListener('pointerdown', reintentar); removeEventListener('keydown', reintentar); arrancarMusica(); };
+      addEventListener('pointerdown', reintentar); addEventListener('keydown', reintentar);
+    });
   }
 
   const pendiente = () => fotos.find((f) => !mostradas.has(f.url));
@@ -218,6 +245,7 @@
     terminada = true;
     $('rotulo').classList.remove('visible');
     $('telon').classList.add('cerrado');
+    if (!musica.paused) fundirMusica(0, 2000, () => musica.pause());   // se apaga junto con el fundido a negro
     if (AUTO) setTimeout(() => window.close(), 2500);   // después del fundido de 2 s
   }
 
@@ -236,6 +264,7 @@
     $('panel').hidden = true;
     $('espera').hidden = true;
     $('rotulo').classList.add('visible');
+    arrancarMusica();
     paso();
   }
   boton.addEventListener('click', empezar);
