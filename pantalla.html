@@ -30,7 +30,7 @@
   .escenario {
     position: fixed; inset: 0; margin: auto;
     width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
-    overflow: hidden; background: var(--noche);
+    overflow: hidden; background: #000;   /* negro hasta la primera foto, igual que el cierre */
     container-type: size;
   }
 
@@ -59,15 +59,6 @@
     display: block; margin-top: .8cqh; font-weight: 400; letter-spacing: .04em; text-transform: none;
     font-size: 2.2cqh; color: var(--suave);
   }
-
-  .espera {
-    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3cqh; text-align: center; padding: 0 8cqw;
-    background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(232,195,106,.18), transparent 70%), var(--noche);
-  }
-  .espera .eyebrow { font-weight: 700; font-size: 2.6cqh; letter-spacing: .2em; text-transform: uppercase; color: var(--oro); }
-  .espera h1 { font: 400 11cqh/1.05 "Young Serif", Georgia, serif; margin: 0; text-wrap: balance; }
-  .espera p { margin: 0; font-size: 3.6cqh; color: var(--suave); text-wrap: balance; }
 
   .telon {
     position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none;
@@ -104,12 +95,7 @@
 
   <div class="rotulo" id="rotulo">
     <div class="izq"><span class="mesa" id="rotuloMesa"></span></div>
-    <div class="marca">Cena de fin de año · 2026</div>
-  </div>
-
-  <div class="espera" id="espera">
-    <span class="eyebrow">Cena de fin de año · 2026</span>
-    <h1>¡Bienvenidos!</h1>
+    <div class="marca">Gracias por ser parte de esta noche</div>
   </div>
 
   <div class="telon" id="telon"></div>
@@ -133,7 +119,6 @@
   // Si no hay ninguna foto se cierra enseguida; si no logra conectarse, a los ESPERA_AUTO segundos.
   const AUTO = parametros.get('auto') === '1';
   const ESPERA_AUTO = 30;
-  const BIENVENIDA = 4;          // segundos de «¡Bienvenidos!» antes de la primera foto
   // Música de fondo: entra con un fundido corto y se apaga junto con el telón. ?musica=0 la desactiva.
   const MUSICA = parametros.get('musica') !== '0';
   const musica = document.getElementById('musica');
@@ -191,9 +176,7 @@
         : `Pasa cada foto una vez (${String(SEGUNDOS).replace('.', ',')} s) y cierra en negro. Dura ${segundos >= 60 ? `${Math.floor(segundos / 60)} min ${segundos % 60} s` : `${segundos} s`}.`;
       if (AUTO && !agendado) {
         agendado = true;
-        // «¡Bienvenidos!» unos segundos: tapa el aviso de pantalla completa que muestra Chrome al abrirse.
-        if (fotos.length) { arrancarMusica(); setTimeout(empezar, BIENVENIDA * 1000); }
-        else cerrar();
+        fotos.length ? empezar() : cerrar();
       }
     }
   }
@@ -289,7 +272,6 @@
     // En automático el navegador ya está a pantalla completa (y pedirla mostraría «mantené Esc para salir»).
     if (!AUTO) document.documentElement.requestFullscreen?.().catch(() => {});
     $('panel').hidden = true;
-    $('espera').hidden = true;
     $('rotulo').classList.add('visible');
     arrancarMusica();
     setTimeout(arrancarVoz, 1000);
