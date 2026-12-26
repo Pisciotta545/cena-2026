@@ -121,6 +121,7 @@
 </div>
 <p class="problema" id="problema" role="status" hidden></p>
 <audio id="musica" src="musica.mp3" preload="auto" loop></audio>
+<audio id="voz" src="voz.mp3" preload="auto"></audio>
 
 <script>
 (() => {
@@ -136,6 +137,12 @@
   // Música de fondo: entra con un fundido corto y se apaga junto con el telón. ?musica=0 la desactiva.
   const MUSICA = parametros.get('musica') !== '0';
   const musica = document.getElementById('musica');
+  // Mensaje del pastor (texto 16): empieza 1 s después de la primera foto y la música baja mientras habla.
+  // Si se acaban las fotos antes, la última queda en pantalla hasta que termine. ?voz=0 lo desactiva.
+  const VOZ = parametros.get('voz') !== '0';
+  const voz = document.getElementById('voz');
+  const MUSICA_BAJO_VOZ = 0.15;
+  let vozSonando = false, esperandoVoz = false;
 
   // Pasa cada foto una sola vez, en orden de mesa, y al final funde a negro.
   // Si una mesa sube su foto mientras corre la presentación, se suma antes del cierre.
@@ -218,12 +225,29 @@
   function arrancarMusica() {
     if (!MUSICA || !musica.paused || terminada) return;
     musica.volume = 0;
-    musica.play().then(() => fundirMusica(1, 1500)).catch(() => {
+    musica.play().then(() => fundirMusica(vozSonando ? MUSICA_BAJO_VOZ : 1, 1500)).catch(() => {
       // Sin permiso de reproducción automática: arranca con el primer clic o tecla.
       const reintentar = () => { removeEventListener('pointerdown', reintentar); removeEventListener('keydown', reintentar); arrancarMusica(); };
       addEventListener('pointerdown', reintentar); addEventListener('keydown', reintentar);
     });
   }
+
+  function arrancarVoz() {
+    if (!VOZ || terminada) return;
+    vozSonando = true;
+    if (!musica.paused) fundirMusica(MUSICA_BAJO_VOZ, 800);
+    voz.play().catch(terminoVoz);
+  }
+
+  function terminoVoz() {
+    if (!vozSonando) return;
+    vozSonando = false;
+    if (terminada) return;
+    if (esperandoVoz) return cerrar();
+    if (!musica.paused) fundirMusica(1, 1500);
+  }
+  voz.addEventListener('ended', terminoVoz);
+  voz.addEventListener('error', terminoVoz);   // si no carga, no frena el cierre
 
   const pendiente = () => fotos.find((f) => !mostradas.has(f.url));
 
@@ -233,7 +257,10 @@
       try { await buscarFotos(); } catch (e) {}   // última mirada por si llegó alguna justo ahora
       f = pendiente();
     }
-    if (!f) return cerrar();
+    if (!f) {
+      if (vozSonando) { esperandoVoz = true; return; }   // cierra cuando termine de hablar
+      return cerrar();
+    }
     mostradas.add(f.url);
     try { await mostrar(f); }
     catch (e) { return paso(); }               // foto que no carga: se saltea
@@ -265,6 +292,7 @@
     $('espera').hidden = true;
     $('rotulo').classList.add('visible');
     arrancarMusica();
+    setTimeout(arrancarVoz, 1000);
     paso();
   }
   boton.addEventListener('click', empezar);
