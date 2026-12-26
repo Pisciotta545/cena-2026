@@ -124,7 +124,7 @@
 <script>
 (() => {
   const parametros = new URLSearchParams(location.search);
-  const SEGUNDOS = Math.max(2, Number(parametros.get('seg')) || 4);   // tiempo por foto
+  const SEGUNDOS = Math.max(2, Number(parametros.get('seg')) || 2.5);   // tiempo por foto
   const REVISAR_CADA = 10;                                            // segundos entre búsquedas de fotos nuevas
   // ?auto=1: modo para reproducción automática (Lumera Present). Empieza solo apenas hay fotos
   // y, después del fundido a negro, cierra la ventana para que siga lo próximo del programa.
@@ -175,9 +175,9 @@
       const n = fotos.length;
       boton.disabled = n === 0;
       boton.textContent = n === 0 ? 'Todavía no hay fotos' : `Empezar · ${n} ${n === 1 ? 'foto' : 'fotos'}`;
-      const segundos = n * SEGUNDOS;
+      const segundos = Math.round(n * SEGUNDOS);
       $('detalle').textContent = n === 0 ? 'Se actualiza solo cada 10 segundos.'
-        : `Pasa cada foto una vez (${SEGUNDOS} s) y cierra en negro. Dura ${segundos >= 60 ? `${Math.floor(segundos / 60)} min ${segundos % 60} s` : `${segundos} s`}.`;
+        : `Pasa cada foto una vez (${String(SEGUNDOS).replace('.', ',')} s) y cierra en negro. Dura ${segundos >= 60 ? `${Math.floor(segundos / 60)} min ${segundos % 60} s` : `${segundos} s`}.`;
       if (AUTO && !agendado) {
         agendado = true;
         // «¡Bienvenidos!» unos segundos: tapa el aviso de pantalla completa que muestra Chrome al abrirse.
